@@ -1,0 +1,2 @@
+{"ts": "2026-01-02T03:05", "level": "ERROR", "component": "ingest", "message": "BigQuery streaming insert returned backendError: service unavailable"}
+{"ts": "2026-01-02T03:20", "level": "ERROR", "component": "dashboard", "message": "Table stale"}

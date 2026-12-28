@@ -1,0 +1,2 @@
+{"ts": "2026-01-02T03:05", "level": "ERROR", "component": "ingest", "message": "Consumer heartbeat lost; no new offsets committed for 40 minutes"}
+{"ts": "2026-01-02T03:20", "level": "ERROR", "component": "dashboard", "message": "Table stale"}

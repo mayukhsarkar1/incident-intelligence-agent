@@ -1,0 +1,2 @@
+{"ts": "2026-01-02T03:05", "level": "ERROR", "component": "ingest", "message": "37 percent of rows have negative amount values"}
+{"ts": "2026-01-02T03:20", "level": "ERROR", "component": "dashboard", "message": "Table stale"}

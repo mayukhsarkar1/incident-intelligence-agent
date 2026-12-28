@@ -1,0 +1,2 @@
+{"ts": "2026-01-02T03:05", "level": "ERROR", "component": "ingest", "message": "Access Denied: service account lacks bigquery.tables.updateData"}
+{"ts": "2026-01-02T03:20", "level": "ERROR", "component": "dashboard", "message": "Table stale"}
