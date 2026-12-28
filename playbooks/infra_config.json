@@ -1,0 +1,1 @@
+{"class": "infra_config", "signals": ["out of memory", "quota", "disk full"], "action": "infrastructure_change", "risk": "A wrong fix may affect downstream consumers", "validation": "Re-run in staging; compare row counts and freshness", "rollback": "Revert the change and restore the previous snapshot"}
