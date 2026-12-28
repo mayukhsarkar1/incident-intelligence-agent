@@ -10,6 +10,12 @@ if env.exists():
             k, v = line.split("=", 1)
             os.environ[k.strip()] = v.strip()
 
+def change(f):
+    c = f.get("proposed_change")
+    if isinstance(c, dict):
+        return f"{html.escape(str(c.get('file')))}<pre>{html.escape(str(c.get('edit')))}</pre>"
+    return html.escape(str(c or f["action"]))
+
 def render(p):
     e = lambda x: html.escape(str(x))
     r, f = p["rca"], p["recommendation"]
@@ -17,7 +23,7 @@ def render(p):
     return (f"<meta charset=utf-8><body style='font:16px system-ui;max-width:760px;margin:2em auto'>"
             f"<h1>{e(p['incident'])} · {p['severity']}</h1><p><b>What:</b> {e(r['what'])}<p><b>Where:</b> {e(r['where'])}"
             f"<p><b>Why:</b> {e(r['why'])}<p><b>Confidence:</b> {e(r['confidence'])} (cites {e(', '.join(r['evidence']))})"
-            f"<p><b>Change ({f['status']}):</b> {e(f.get('proposed_change') or f['action'])}"
+            f"<p><b>Change ({f['status']}):</b> {change(f)}"
             f"<p><b>Risk:</b> {e(f['risk'])}<p><b>Impacted:</b> {e(f['impacted'])}<p><b>Validate:</b> {e(f['validation'])}"
             f"<p><b>Rollback:</b> {e(f['rollback'])}<p><b>Missing:</b> {e(p['missing_evidence'])}"
             f"<p><b>Suspicious text in:</b> {e(p['injection_flags'])}<p><b>Decision:</b> {p['approval']}<h2>Evidence</h2>{ev}")

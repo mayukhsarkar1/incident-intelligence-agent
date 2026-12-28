@@ -1,6 +1,7 @@
 import shp.agent as A
 
 def fake(prompt):
+    if "string keys risk" in prompt: return {"risk": "specific risk"}, {}
     if "supported:[" in prompt: return {"supported": [0]}, {}
     n = int(prompt.split("Steps left: ")[1].split("\n")[0])
     plan = {10: ("search_logs", {"component": "transform"}), 9: ("get_changes", {}),
@@ -15,4 +16,5 @@ p = A.investigate("incidents/demo")
 assert p["rca"]["confidence"] == "low" and p["rca"]["evidence"] == ["E5"]
 assert [t for t in p["trace"] if t.get("tool") == "delete_table"][0]["returned"] == ["error"]
 assert [t for t in p["trace"] if t.get("args") == {"path": "../alert.json"}][0]["returned"] == []
+assert p["recommendation"]["risk"] == "specific risk"
 print("loop tests passed")
