@@ -26,9 +26,17 @@ if __name__ == "__main__":
     pkg = investigate(sys.argv[1])
     out = Path("output") / pkg["incident"]
     out.mkdir(parents=True, exist_ok=True)
-    if sys.stdin.isatty():
-        a = input(f"{pkg['rca']['why']}\n[a]pprove / [r]eject / [m]ore investigation: ").strip().lower()
+    rounds = []
+    while sys.stdin.isatty():
+        r = pkg["rca"]
+        a = input(f"{r['why']}\n[a]pprove / [r]eject / [m]ore investigation: ").strip().lower()
         pkg["approval"] = {"a": "APPROVED", "r": "REJECTED", "m": "MORE_INVESTIGATION"}.get(a, "PENDING")
+        if a != "m" or len(rounds) >= 2:
+            break
+        note = input("What should the agent check? ").strip() or "Re-examine the evidence and test another cause."
+        rounds.append({"request": note, "previous_rca": r, "previous_trace": pkg["trace"]})
+        pkg = investigate(sys.argv[1], f"{note} (Previous answer: {r['why']})")
+    pkg["review_rounds"] = rounds
     (out / "package.json").write_text(json.dumps(pkg, indent=2))
     (out / "package.html").write_text(render(pkg))
     print(out, pkg["failure_class"], pkg["rca"]["where"], pkg["rca"]["confidence"])

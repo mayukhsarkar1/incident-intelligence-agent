@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from .tools import Bundle
+from .tools import Bundle, mask
 from .llm import ask
 from .loop import agent_loop
 
@@ -14,7 +14,7 @@ def upstream(topo, node, seen=None):
             upstream(topo, up, seen)
     return seen
 
-def investigate(path):
+def investigate(path, feedback=None):
     b = Bundle(path)
     alert = b.read("alert.json")[0]
     logs, changes = b.read("logs.jsonl"), b.read("changes.json")
@@ -46,7 +46,7 @@ def investigate(path):
            "target": recent[-1][1].get("file") if recent else None}
     usage = {}
 
-    out, usage = agent_loop(b, ask, b.ledger[alert[0]]["data"], books)
+    out, usage = agent_loop(b, ask, {"alert": b.ledger[alert[0]]["data"], "human_reviewer_request": mask(feedback or "")}, books)
     res = out
     if out:
         rca.update(why=out.get("why"), where=out.get("where"), causal_chain=out["causal_chain"],
@@ -56,6 +56,7 @@ def investigate(path):
         best = next((x for x in books if x["class"] == out.get("failure_class")), best)
         fix.update(action=best["action"] if rca["confidence"] != "low" else "escalate")
         fix["proposed_change"] = out.get("proposed_change")
+        fix.update({k: str(out[k]) for k in ("risk", "validation", "rollback") if out.get(k)})
     elif usage.get("tokens"):
         missing.append("Model investigation did not reach a supported conclusion")
         rca["confidence"] = "low"
@@ -64,8 +65,8 @@ def investigate(path):
             "severity": "SEV1" if alert[1].get("sla_breached") else "SEV3",
             "failure_class": best["class"], "first_affected": first, "dependency_chain": chain,
             "rca": rca, "missing_evidence": missing,
-            "recommendation": {**fix, "status": "PROPOSED - NOT APPLIED", "risk": best["risk"],
+            "recommendation": {**fix, "status": "PROPOSED - NOT APPLIED", "risk": fix.get("risk") or best["risk"],
                                "impacted": [n for n in topo if first in upstream(topo, n)],
-                               "validation": best["validation"], "rollback": best["rollback"]},
+                               "validation": fix.get("validation") or best["validation"], "rollback": fix.get("rollback") or best["rollback"]},
             "injection_flags": b.flags, "approval": "PENDING",
             "evidence": b.ledger, "trace": b.trace, "usage": usage}
