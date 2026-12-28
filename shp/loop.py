@@ -4,7 +4,7 @@ import json, time
 MAX_STEPS, MAX_SECONDS = 10, 600
 TOOLS = {"search_logs": "args {component?, text?}", "get_changes": "args {component?}",
          "dependencies": "args {}", "list_files": "args {} (repository file names)", "read_file": "args {path} (repository file)",
-         "past_incidents": "args {}", "finish": "args {why, where, confidence: low|medium|high, "
+         "past_incidents": "args {}", "finish": "args {failure_class (a playbook class), why, where (component name, not a file), confidence: low|medium|high, "
          "causal_chain:[{claim, evidence:[ids]}], missing:[], proposed_change:{file, edit}}"}
 
 def run_tool(b, name, a):

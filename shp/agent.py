@@ -53,6 +53,8 @@ def investigate(path):
                    confidence=out.get("confidence", "low"),
                    evidence=sorted({e for c in out["causal_chain"] for e in c["evidence"]}))
         missing = out.get("missing", [])
+        best = next((x for x in books if x["class"] == out.get("failure_class")), best)
+        fix.update(action=best["action"] if rca["confidence"] != "low" else "escalate")
         fix["proposed_change"] = out.get("proposed_change")
     elif usage.get("tokens"):
         missing.append("Model investigation did not reach a supported conclusion")
