@@ -15,7 +15,7 @@
     "what": "Sales dashboard freshness alert",
     "where": "dashboard",
     "why": "The alert is titled Sales dashboard freshness alert with id EVAL-false_alarm, and the logs explicitly show that the dashboard refresh completed on time with no errors or issues.",
-    "confidence": "high",
+    "confidence": "low",
     "evidence": [
       "E2"
     ],
@@ -28,7 +28,9 @@
       }
     ]
   },
-  "missing_evidence": [],
+  "missing_evidence": [
+    "Upstream logs or change history: only the symptom is visible"
+  ],
   "recommendation": {
     "action": "escalate",
     "target": null,

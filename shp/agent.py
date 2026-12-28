@@ -53,6 +53,9 @@ def investigate(path, feedback=None):
                    confidence=out.get("confidence", "low"),
                    evidence=sorted({e for c in out["causal_chain"] for e in c["evidence"]}))
         missing = out.get("missing", [])
+        if not changes and all(l.get("component") == target for _, l in errors):
+            rca["confidence"] = "low"
+            missing = (missing if isinstance(missing, list) else [missing]) + ["Upstream logs or change history: only the symptom is visible"]
         best = next((x for x in books if x["class"] == out.get("failure_class")), best)
         fix.update(action=best["action"] if rca["confidence"] != "low" else "escalate")
         fix["proposed_change"] = out.get("proposed_change")

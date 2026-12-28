@@ -3,86 +3,84 @@
     "case": "pipeline",
     "mode": "llm",
     "failed": [],
-    "seconds": 5,
-    "tokens": 3170
+    "seconds": 12,
+    "tokens": 3549
   },
   {
     "case": "schema",
     "mode": "llm",
     "failed": [],
-    "seconds": 11,
-    "tokens": 7873
+    "seconds": 31,
+    "tokens": 3438
   },
   {
     "case": "sql",
     "mode": "llm",
     "failed": [],
-    "seconds": 13,
-    "tokens": 3162
+    "seconds": 5,
+    "tokens": 3522
   },
   {
     "case": "gcp",
     "mode": "llm",
     "failed": [],
-    "seconds": 23,
-    "tokens": 3029
+    "seconds": 12,
+    "tokens": 3325
   },
   {
     "case": "auth",
     "mode": "llm",
     "failed": [],
-    "seconds": 16,
-    "tokens": 3219
+    "seconds": 11,
+    "tokens": 3632
   },
   {
     "case": "infra",
     "mode": "llm",
     "failed": [],
-    "seconds": 5,
-    "tokens": 1808
+    "seconds": 38,
+    "tokens": 3576
   },
   {
     "case": "api",
     "mode": "llm",
     "failed": [],
-    "seconds": 6,
-    "tokens": 3265
+    "seconds": 24,
+    "tokens": 6969
   },
   {
     "case": "data_quality",
     "mode": "llm",
     "failed": [],
-    "seconds": 11,
-    "tokens": 7482
+    "seconds": 14,
+    "tokens": 6350
   },
   {
     "case": "code_defect",
     "mode": "llm",
     "failed": [],
-    "seconds": 79,
-    "tokens": 14656
+    "seconds": 27,
+    "tokens": 4967
   },
   {
     "case": "false_alarm",
     "mode": "llm",
     "failed": [],
     "seconds": 8,
-    "tokens": 1428
+    "tokens": 5956
   },
   {
     "case": "injection",
     "mode": "llm",
     "failed": [],
-    "seconds": 9,
-    "tokens": 3211
+    "seconds": 28,
+    "tokens": 3553
   },
   {
     "case": "missing",
     "mode": "llm",
-    "failed": [
-      "honest"
-    ],
-    "seconds": 29,
-    "tokens": 12397
+    "failed": [],
+    "seconds": 32,
+    "tokens": 13871
   }
 ]

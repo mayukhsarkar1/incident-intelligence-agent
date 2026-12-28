@@ -15,7 +15,7 @@
     "what": "Sales dashboard freshness alert",
     "where": "pipeline",
     "why": "The dashboard depends on mart, transform, and ingest components, and freshness alert indicates a stale table, but no logs or source files exist in the repository to pinpoint a code or data defect, pointing to a stalled or failed pipeline job.",
-    "confidence": "medium",
+    "confidence": "low",
     "evidence": [
       "E2",
       "E3"
@@ -35,7 +35,9 @@
       }
     ]
   },
-  "missing_evidence": [],
+  "missing_evidence": [
+    "Upstream logs or change history: only the symptom is visible"
+  ],
   "recommendation": {
     "action": "escalate",
     "target": null,
