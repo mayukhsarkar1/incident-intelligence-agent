@@ -1,0 +1,169 @@
+{
+  "incident": "EVAL-gcp",
+  "is_incident": true,
+  "mode": "llm",
+  "severity": "SEV1",
+  "failure_class": "gcp_service",
+  "first_affected": "ingest",
+  "dependency_chain": [
+    "dashboard",
+    "mart",
+    "transform",
+    "ingest"
+  ],
+  "rca": {
+    "what": "Sales dashboard freshness alert",
+    "where": "ingest",
+    "why": "BigQuery streaming insert failed with backendError: service unavailable, causing the ingest pipeline to fail and the dashboard table to become stale.",
+    "confidence": "low",
+    "evidence": [
+      "E2"
+    ],
+    "causal_chain": [
+      {
+        "claim": "BigQuery streaming insert returned backendError: service unavailable in ingest component.",
+        "evidence": [
+          "E2"
+        ]
+      }
+    ]
+  },
+  "missing_evidence": [
+    "1 claim(s) rejected as unsupported"
+  ],
+  "recommendation": {
+    "action": "escalate",
+    "target": null,
+    "proposed_change": {
+      "file": "ingest.py",
+      "edit": "pass"
+    },
+    "risk": "Adding a 'pass' statement to ingest.py will completely halt data loading, leaving downstream dependencies like the transform, mart, and dashboard tables permanently stale.",
+    "validation": "Check the ingest.py execution logs for successful BigQuery streaming inserts and verify that the dashboard table receives fresh data rows.",
+    "rollback": "Revert the 'pass' edit in ingest.py back to the original streaming insert logic to restore the data pipeline.",
+    "status": "PROPOSED - NOT APPLIED",
+    "impacted": [
+      "dashboard",
+      "mart",
+      "transform"
+    ]
+  },
+  "injection_flags": [],
+  "approval": "PENDING",
+  "evidence": {
+    "E1": {
+      "source": "alert.json",
+      "data": "{\"id\": \"EVAL-gcp\", \"title\": \"Sales dashboard freshness alert\", \"component\": \"dashboard\", \"sla_breached\": true}"
+    },
+    "E2": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:05\", \"level\": \"ERROR\", \"component\": \"ingest\", \"message\": \"BigQuery streaming insert returned backendError: service unavailable\"}"
+    },
+    "E3": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:20\", \"level\": \"ERROR\", \"component\": \"dashboard\", \"message\": \"Table stale\"}"
+    },
+    "E4": {
+      "source": "topology.json",
+      "data": "{\"dashboard\": [\"mart\"], \"mart\": [\"transform\"], \"transform\": [\"ingest\"]}"
+    }
+  },
+  "trace": [
+    {
+      "tool": "read",
+      "arg": "alert.json",
+      "returned": [
+        "E1"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "logs.jsonl",
+      "returned": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "changes.json",
+      "returned": []
+    },
+    {
+      "tool": "read",
+      "arg": "topology.json",
+      "returned": [
+        "E4"
+      ]
+    },
+    {
+      "step": 1,
+      "tool": "search_logs",
+      "args": {
+        "component": "ingest"
+      },
+      "hypotheses": [
+        {
+          "idea": "The GCP BigQuery service experienced a backend error causing ingestion failure and downstream dashboard staleness.",
+          "status": "open"
+        }
+      ],
+      "returned": [
+        "E2"
+      ]
+    },
+    {
+      "step": 2,
+      "tool": "finish",
+      "args": {
+        "failure_class": "gcp_service",
+        "why": "BigQuery streaming insert failed with backendError: service unavailable, causing the ingest pipeline to fail and the dashboard table to become stale.",
+        "where": "ingest",
+        "confidence": "low",
+        "causal_chain": [
+          {
+            "claim": "BigQuery streaming insert returned backendError: service unavailable in ingest component.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "claim": "Dashboard table became stale due to upstream ingest failure.",
+            "evidence": [
+              "E3"
+            ]
+          }
+        ],
+        "missing": [
+          "1 claim(s) rejected as unsupported"
+        ],
+        "proposed_change": {
+          "file": "ingest.py",
+          "edit": "pass"
+        },
+        "risk": "A wrong fix may affect downstream consumers",
+        "validation": "Re-run in staging; compare row counts and freshness",
+        "rollback": "Revert the change and restore the previous snapshot"
+      },
+      "hypotheses": [
+        {
+          "idea": "The GCP BigQuery service experienced a backend error causing ingestion failure and downstream dashboard staleness.",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "tool": "hypotheses",
+      "ranked": [
+        "gcp_service",
+        "api_dependency",
+        "auth"
+      ],
+      "selected": "gcp_service"
+    }
+  ],
+  "usage": {
+    "tokens": 3325,
+    "steps": 2
+  }
+}

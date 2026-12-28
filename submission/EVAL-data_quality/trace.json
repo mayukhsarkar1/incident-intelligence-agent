@@ -1,0 +1,126 @@
+[
+  {
+    "tool": "read",
+    "arg": "alert.json",
+    "returned": [
+      "E1"
+    ]
+  },
+  {
+    "tool": "read",
+    "arg": "logs.jsonl",
+    "returned": [
+      "E2",
+      "E3"
+    ]
+  },
+  {
+    "tool": "read",
+    "arg": "changes.json",
+    "returned": []
+  },
+  {
+    "tool": "read",
+    "arg": "topology.json",
+    "returned": [
+      "E4"
+    ]
+  },
+  {
+    "step": 1,
+    "tool": "search_logs",
+    "args": {
+      "component": "ingest"
+    },
+    "hypotheses": [
+      {
+        "idea": "Negative amount values in ingest cause downstream dashboard staleness",
+        "status": "open"
+      }
+    ],
+    "returned": [
+      "E2"
+    ]
+  },
+  {
+    "step": 2,
+    "tool": "get_changes",
+    "args": {
+      "component": "ingest"
+    },
+    "hypotheses": [
+      {
+        "idea": "Negative amount values in ingest cause downstream dashboard staleness",
+        "status": "open"
+      },
+      {
+        "idea": "Code change introduced an issue with handling negative amounts in ingestion or transformation",
+        "status": "open"
+      }
+    ],
+    "returned": []
+  },
+  {
+    "step": 3,
+    "tool": "list_files",
+    "args": {},
+    "hypotheses": [
+      {
+        "idea": "Negative amount values in ingest cause downstream dashboard staleness",
+        "status": "open"
+      },
+      {
+        "idea": "Code change introduced an issue with handling negative amounts in ingestion or transformation",
+        "status": "open"
+      }
+    ],
+    "returned": [
+      "files"
+    ]
+  },
+  {
+    "step": 4,
+    "tool": "finish",
+    "args": {
+      "failure_class": "data_quality",
+      "why": "37 percent of rows have negative amount values at ingest, leading to data quality issues and pipeline staleness downstream.",
+      "where": "ingest",
+      "confidence": "high",
+      "causal_chain": [
+        {
+          "claim": "37 percent of rows have negative amount values",
+          "evidence": [
+            "E2"
+          ]
+        }
+      ],
+      "missing": [],
+      "proposed_change": {
+        "file": "",
+        "edit": ""
+      },
+      "risk": "A wrong fix may affect downstream consumers",
+      "validation": "Re-run in staging; compare row counts and freshness",
+      "rollback": "Revert the change and restore the previous snapshot"
+    },
+    "hypotheses": [
+      {
+        "idea": "Negative amount values in ingest cause downstream dashboard staleness",
+        "status": "confirmed"
+      },
+      {
+        "idea": "Code change introduced an issue with handling negative amounts in ingestion or transformation",
+        "status": "rejected"
+      }
+    ]
+  },
+  {
+    "tool": "hypotheses",
+    "ranked": [
+      "api_dependency",
+      "auth",
+      "code_defect"
+    ],
+    "selected": "data_quality"
+  }
+]

@@ -1,0 +1,99 @@
+[
+  {
+    "tool": "read",
+    "arg": "alert.json",
+    "returned": [
+      "E1"
+    ]
+  },
+  {
+    "tool": "read",
+    "arg": "logs.jsonl",
+    "returned": [
+      "E2",
+      "E3",
+      "E4"
+    ]
+  },
+  {
+    "tool": "read",
+    "arg": "changes.json",
+    "returned": [
+      "E5"
+    ]
+  },
+  {
+    "tool": "read",
+    "arg": "topology.json",
+    "returned": [
+      "E6"
+    ]
+  },
+  {
+    "step": 1,
+    "tool": "read_file",
+    "args": {
+      "path": "ingest/config"
+    },
+    "hypotheses": [
+      {
+        "idea": "The ingest component failed with 403 permission denied due to a rotated service account key, causing the dashboard to become stale.",
+        "status": "open"
+      }
+    ],
+    "returned": []
+  },
+  {
+    "step": 2,
+    "tool": "finish",
+    "args": {
+      "failure_class": "auth",
+      "why": "The ingest component logs show a 403 permission denied error writing to the landing bucket after the service account key was rotated, which prevented data ingestion and made the dashboard table stale.",
+      "where": "ingest",
+      "confidence": "high",
+      "causal_chain": [
+        {
+          "claim": "Service account key was rotated for ingest component.",
+          "evidence": [
+            "E5"
+          ]
+        },
+        {
+          "claim": "Ingest component failed with 403 permission denied writing to landing bucket.",
+          "evidence": [
+            "E2"
+          ]
+        },
+        {
+          "claim": "Dashboard table became stale because ingestion failed.",
+          "evidence": [
+            "E3"
+          ]
+        }
+      ],
+      "missing": [],
+      "proposed_change": {
+        "file": "ingest/config",
+        "edit": "restore valid service account key permissions"
+      },
+      "risk": "A wrong fix may affect downstream consumers",
+      "validation": "Re-run in staging; compare row counts and freshness",
+      "rollback": "Revert the change and restore the previous snapshot"
+    },
+    "hypotheses": [
+      {
+        "idea": "The ingest component failed with 403 permission denied due to a rotated service account key, causing the dashboard to become stale.",
+        "status": "confirmed"
+      }
+    ]
+  },
+  {
+    "tool": "hypotheses",
+    "ranked": [
+      "auth",
+      "api_dependency",
+      "code_defect"
+    ],
+    "selected": "auth"
+  }
+]

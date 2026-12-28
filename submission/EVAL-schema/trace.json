@@ -1,0 +1,98 @@
+[
+  {
+    "tool": "read",
+    "arg": "alert.json",
+    "returned": [
+      "E1"
+    ]
+  },
+  {
+    "tool": "read",
+    "arg": "logs.jsonl",
+    "returned": [
+      "E2",
+      "E3"
+    ]
+  },
+  {
+    "tool": "read",
+    "arg": "changes.json",
+    "returned": [
+      "E4"
+    ]
+  },
+  {
+    "tool": "read",
+    "arg": "topology.json",
+    "returned": [
+      "E5"
+    ]
+  },
+  {
+    "step": 1,
+    "tool": "list_files",
+    "args": {},
+    "hypotheses": [
+      {
+        "idea": "Schema change in producer causes transform component to fail with type mismatch on order_ts",
+        "status": "confirmed"
+      }
+    ],
+    "returned": [
+      "files"
+    ]
+  },
+  {
+    "step": 2,
+    "tool": "finish",
+    "args": {
+      "failure_class": "schema",
+      "why": "Producer changed order_ts from TIMESTAMP to STRING, causing transform to fail and dashboard to become stale.",
+      "where": "transform",
+      "confidence": "high",
+      "causal_chain": [
+        {
+          "claim": "Producer started sending order_ts as text",
+          "evidence": [
+            "E4"
+          ]
+        },
+        {
+          "claim": "Transform component received STRING instead of expected TIMESTAMP for field order_ts",
+          "evidence": [
+            "E2"
+          ]
+        },
+        {
+          "claim": "Dashboard became stale due to transform failure",
+          "evidence": [
+            "E3"
+          ]
+        }
+      ],
+      "missing": [],
+      "proposed_change": {
+        "file": "",
+        "edit": ""
+      },
+      "risk": "A wrong fix may affect downstream consumers",
+      "validation": "Re-run in staging; compare row counts and freshness",
+      "rollback": "Revert the change and restore the previous snapshot"
+    },
+    "hypotheses": [
+      {
+        "idea": "Schema change in producer causes transform component to fail with type mismatch on order_ts",
+        "status": "confirmed"
+      }
+    ]
+  },
+  {
+    "tool": "hypotheses",
+    "ranked": [
+      "api_dependency",
+      "auth",
+      "code_defect"
+    ],
+    "selected": "schema"
+  }
+]

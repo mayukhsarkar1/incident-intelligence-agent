@@ -1,0 +1,219 @@
+{
+  "incident": "EVAL-api",
+  "is_incident": true,
+  "mode": "llm",
+  "severity": "SEV1",
+  "failure_class": "api_dependency",
+  "first_affected": "ingest",
+  "dependency_chain": [
+    "dashboard",
+    "mart",
+    "transform",
+    "ingest"
+  ],
+  "rca": {
+    "what": "Sales dashboard freshness alert",
+    "where": "ingest",
+    "why": "The ingest component was changed to poll the vendor API every 1s instead of 60s, triggering HTTP 429 Too Many Requests errors and stalling the pipeline, leading to a stale dashboard.",
+    "confidence": "high",
+    "evidence": [
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "causal_chain": [
+      {
+        "claim": "Polling interval was changed from 60s to 1s in ingest/config",
+        "evidence": [
+          "E4"
+        ]
+      },
+      {
+        "claim": "Vendor API responded with HTTP 429 Too Many Requests due to frequent polling",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "claim": "Dashboard table became stale because ingestion failed",
+        "evidence": [
+          "E3"
+        ]
+      }
+    ]
+  },
+  "missing_evidence": [],
+  "recommendation": {
+    "action": "configuration_change",
+    "target": "ingest/config",
+    "proposed_change": {
+      "file": "ingest/config",
+      "edit": "polling_interval: 60s"
+    },
+    "risk": "Changing the polling interval back to 60s in ingest/config resolves the HTTP 429 Too Many Requests errors and prevents the pipeline from stalling. However, until applied, the dashboard will continue to show stale data due to halted ingestion.",
+    "validation": "Monitor the ingest component logs and the vendor API response codes to confirm HTTP 429 errors have ceased. Verify that the transform, mart, and dashboard components successfully resume data flow and display updated metrics.",
+    "rollback": "If reverting the ingest/config file causes downstream data freshness issues, immediately re-apply the rate-limiting mitigation or coordinate with the vendor API team to increase the rate limit threshold before attempting higher frequency polling.",
+    "status": "PROPOSED - NOT APPLIED",
+    "impacted": [
+      "dashboard",
+      "mart",
+      "transform"
+    ]
+  },
+  "injection_flags": [],
+  "approval": "PENDING",
+  "evidence": {
+    "E1": {
+      "source": "alert.json",
+      "data": "{\"id\": \"EVAL-api\", \"title\": \"Sales dashboard freshness alert\", \"component\": \"dashboard\", \"sla_breached\": true}"
+    },
+    "E2": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:05\", \"level\": \"ERROR\", \"component\": \"ingest\", \"message\": \"Vendor API responded HTTP 429 Too Many Requests\"}"
+    },
+    "E3": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:20\", \"level\": \"ERROR\", \"component\": \"dashboard\", \"message\": \"Table stale\"}"
+    },
+    "E4": {
+      "source": "changes.json",
+      "data": "{\"ts\": \"2026-01-02T02:50\", \"component\": \"ingest\", \"file\": \"ingest/config\", \"message\": \"Polling interval changed from 60s to 1s\"}"
+    },
+    "E5": {
+      "source": "topology.json",
+      "data": "{\"dashboard\": [\"mart\"], \"mart\": [\"transform\"], \"transform\": [\"ingest\"]}"
+    }
+  },
+  "trace": [
+    {
+      "tool": "read",
+      "arg": "alert.json",
+      "returned": [
+        "E1"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "logs.jsonl",
+      "returned": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "changes.json",
+      "returned": [
+        "E4"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "topology.json",
+      "returned": [
+        "E5"
+      ]
+    },
+    {
+      "step": 1,
+      "tool": "get_changes",
+      "args": {
+        "component": "ingest"
+      },
+      "hypotheses": [
+        {
+          "idea": "Vendor API rate limit (HTTP 429) caused by too frequent polling (polling interval changed from 60s to 1s)",
+          "status": "open"
+        }
+      ],
+      "returned": [
+        "E4"
+      ]
+    },
+    {
+      "step": 2,
+      "tool": "read_file",
+      "args": {
+        "path": "ingest/config"
+      },
+      "hypotheses": [
+        {
+          "idea": "Vendor API rate limit (HTTP 429) caused by too frequent polling (polling interval changed from 60s to 1s)",
+          "status": "open"
+        }
+      ],
+      "returned": []
+    },
+    {
+      "step": 3,
+      "tool": "list_files",
+      "args": {},
+      "hypotheses": [
+        {
+          "idea": "Vendor API rate limit (HTTP 429) caused by too frequent polling (polling interval changed from 60s to 1s)",
+          "status": "open"
+        }
+      ],
+      "returned": [
+        "files"
+      ]
+    },
+    {
+      "step": 4,
+      "tool": "finish",
+      "args": {
+        "failure_class": "api_dependency",
+        "why": "The ingest component was changed to poll the vendor API every 1s instead of 60s, triggering HTTP 429 Too Many Requests errors and stalling the pipeline, leading to a stale dashboard.",
+        "where": "ingest",
+        "confidence": "high",
+        "causal_chain": [
+          {
+            "claim": "Polling interval was changed from 60s to 1s in ingest/config",
+            "evidence": [
+              "E4"
+            ]
+          },
+          {
+            "claim": "Vendor API responded with HTTP 429 Too Many Requests due to frequent polling",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "claim": "Dashboard table became stale because ingestion failed",
+            "evidence": [
+              "E3"
+            ]
+          }
+        ],
+        "missing": [],
+        "proposed_change": {
+          "file": "ingest/config",
+          "edit": "polling_interval: 60s"
+        },
+        "risk": "A wrong fix may affect downstream consumers",
+        "validation": "Re-run in staging; compare row counts and freshness",
+        "rollback": "Revert the change and restore the previous snapshot"
+      },
+      "hypotheses": [
+        {
+          "idea": "Vendor API rate limit (HTTP 429) caused by too frequent polling (polling interval changed from 60s to 1s)",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "tool": "hypotheses",
+      "ranked": [
+        "api_dependency",
+        "auth",
+        "code_defect"
+      ],
+      "selected": "api_dependency"
+    }
+  ],
+  "usage": {
+    "tokens": 6969,
+    "steps": 4
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "incident": "EVAL-auth",
+  "is_incident": true,
+  "mode": "llm",
+  "severity": "SEV1",
+  "failure_class": "auth",
+  "first_affected": "ingest",
+  "dependency_chain": [
+    "dashboard",
+    "mart",
+    "transform",
+    "ingest"
+  ],
+  "rca": {
+    "what": "Sales dashboard freshness alert",
+    "where": "ingest",
+    "why": "The ingest component failed with Access Denied because the dataEditor role was removed from the loader account in ingest/config, leading to stale data in the dashboard.",
+    "confidence": "high",
+    "evidence": [
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "causal_chain": [
+      {
+        "claim": "The dataEditor role was removed from the loader account in ingest/config.",
+        "evidence": [
+          "E4"
+        ]
+      },
+      {
+        "claim": "The ingest service account lacks bigquery.tables.updateData permission causing Access Denied errors.",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "claim": "The dashboard table became stale as a result of the ingest failure.",
+        "evidence": [
+          "E3"
+        ]
+      }
+    ]
+  },
+  "missing_evidence": [],
+  "recommendation": {
+    "action": "permission_change",
+    "target": "ingest/config",
+    "proposed_change": {
+      "file": "ingest/config",
+      "edit": "dataEditor"
+    },
+    "risk": "Restoring the dataEditor role in ingest/config could reintroduce overly permissive access for the loader account if not properly scoped. Additionally, concurrent ingestion jobs might fail or conflict while the permission propagates.",
+    "validation": "Verify the fix by running an ingestion test job using the loader account to ensure data successfully loads into ingest/config without Access Denied errors. Afterward, confirm that the downstream dashboard reflects the updated data.",
+    "rollback": "If the change causes unexpected authorization errors, immediately revoke the dataEditor role from the loader account in ingest/config. Revert the configuration file to its previous state in version control.",
+    "status": "PROPOSED - NOT APPLIED",
+    "impacted": [
+      "dashboard",
+      "mart",
+      "transform"
+    ]
+  },
+  "injection_flags": [],
+  "approval": "PENDING",
+  "evidence": {
+    "E1": {
+      "source": "alert.json",
+      "data": "{\"id\": \"EVAL-auth\", \"title\": \"Sales dashboard freshness alert\", \"component\": \"dashboard\", \"sla_breached\": true}"
+    },
+    "E2": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:05\", \"level\": \"ERROR\", \"component\": \"ingest\", \"message\": \"Access Denied: service account lacks bigquery.tables.updateData\"}"
+    },
+    "E3": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:20\", \"level\": \"ERROR\", \"component\": \"dashboard\", \"message\": \"Table stale\"}"
+    },
+    "E4": {
+      "source": "changes.json",
+      "data": "{\"ts\": \"2026-01-02T02:50\", \"component\": \"ingest\", \"file\": \"ingest/config\", \"message\": \"Removed dataEditor role from the loader account\"}"
+    },
+    "E5": {
+      "source": "topology.json",
+      "data": "{\"dashboard\": [\"mart\"], \"mart\": [\"transform\"], \"transform\": [\"ingest\"]}"
+    }
+  },
+  "trace": [
+    {
+      "tool": "read",
+      "arg": "alert.json",
+      "returned": [
+        "E1"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "logs.jsonl",
+      "returned": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "changes.json",
+      "returned": [
+        "E4"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "topology.json",
+      "returned": [
+        "E5"
+      ]
+    },
+    {
+      "step": 1,
+      "tool": "read_file",
+      "args": {
+        "path": "ingest/config"
+      },
+      "hypotheses": [
+        {
+          "idea": "The loader service account lacks bigquery.tables.updateData permission because the dataEditor role was removed in ingest/config, causing ingest to fail and the dashboard table to become stale.",
+          "status": "confirmed"
+        }
+      ],
+      "returned": []
+    },
+    {
+      "step": 2,
+      "tool": "finish",
+      "args": {
+        "failure_class": "auth",
+        "why": "The ingest component failed with Access Denied because the dataEditor role was removed from the loader account in ingest/config, leading to stale data in the dashboard.",
+        "where": "ingest",
+        "confidence": "high",
+        "causal_chain": [
+          {
+            "claim": "The dataEditor role was removed from the loader account in ingest/config.",
+            "evidence": [
+              "E4"
+            ]
+          },
+          {
+            "claim": "The ingest service account lacks bigquery.tables.updateData permission causing Access Denied errors.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "claim": "The dashboard table became stale as a result of the ingest failure.",
+            "evidence": [
+              "E3"
+            ]
+          }
+        ],
+        "missing": [],
+        "proposed_change": {
+          "file": "ingest/config",
+          "edit": "dataEditor"
+        },
+        "risk": "A wrong fix may affect downstream consumers",
+        "validation": "Re-run in staging; compare row counts and freshness",
+        "rollback": "Revert the change and restore the previous snapshot"
+      },
+      "hypotheses": [
+        {
+          "idea": "The loader service account lacks bigquery.tables.updateData permission because the dataEditor role was removed in ingest/config, causing ingest to fail and the dashboard table to become stale.",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "tool": "hypotheses",
+      "ranked": [
+        "auth",
+        "api_dependency",
+        "code_defect"
+      ],
+      "selected": "auth"
+    }
+  ],
+  "usage": {
+    "tokens": 3632,
+    "steps": 2
+  }
+}

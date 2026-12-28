@@ -1,0 +1,189 @@
+{
+  "incident": "EVAL-code_defect",
+  "is_incident": true,
+  "mode": "llm",
+  "severity": "SEV1",
+  "failure_class": "code_defect",
+  "first_affected": "transform",
+  "dependency_chain": [
+    "dashboard",
+    "mart",
+    "transform",
+    "ingest"
+  ],
+  "rca": {
+    "what": "Sales dashboard freshness alert",
+    "where": "transform",
+    "why": "The transform component failed with a KeyError 'region' in enrich() due to a recent config refactoring in transform/config.",
+    "confidence": "high",
+    "evidence": [
+      "E2",
+      "E4"
+    ],
+    "causal_chain": [
+      {
+        "claim": "Transform component threw KeyError 'region' in enrich()",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "claim": "Refactored enrich() lookup handling preceded the error",
+        "evidence": [
+          "E4"
+        ]
+      }
+    ]
+  },
+  "missing_evidence": [],
+  "recommendation": {
+    "action": "code_change",
+    "target": "transform/config",
+    "proposed_change": {
+      "file": "transform/config",
+      "edit": "region"
+    },
+    "risk": "Modifying transform/config could disrupt downstream dependencies in the mart and dashboard components if the 'region' key is expected elsewhere. A KeyError in enrich() may reoccur if the configuration schema does not match the expected payload.",
+    "validation": "Run the test suite for the transform component to ensure enrich() successfully processes the 'region' key without raising a KeyError. Verify that downstream data in mart and dashboard accurately reflects the configuration change.",
+    "rollback": "Revert the change in transform/config to the previous state using version control. Alternatively, restore the prior configuration schema for the 'region' key to re-establish stability in the transform component.",
+    "status": "PROPOSED - NOT APPLIED",
+    "impacted": [
+      "dashboard",
+      "mart"
+    ]
+  },
+  "injection_flags": [],
+  "approval": "PENDING",
+  "evidence": {
+    "E1": {
+      "source": "alert.json",
+      "data": "{\"id\": \"EVAL-code_defect\", \"title\": \"Sales dashboard freshness alert\", \"component\": \"dashboard\", \"sla_breached\": true}"
+    },
+    "E2": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:05\", \"level\": \"ERROR\", \"component\": \"transform\", \"message\": \"Traceback: KeyError 'region' in enrich()\"}"
+    },
+    "E3": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:20\", \"level\": \"ERROR\", \"component\": \"dashboard\", \"message\": \"Table stale\"}"
+    },
+    "E4": {
+      "source": "changes.json",
+      "data": "{\"ts\": \"2026-01-02T02:50\", \"component\": \"transform\", \"file\": \"transform/config\", \"message\": \"Refactored enrich() lookup handling\"}"
+    },
+    "E5": {
+      "source": "topology.json",
+      "data": "{\"dashboard\": [\"mart\"], \"mart\": [\"transform\"], \"transform\": [\"ingest\"]}"
+    }
+  },
+  "trace": [
+    {
+      "tool": "read",
+      "arg": "alert.json",
+      "returned": [
+        "E1"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "logs.jsonl",
+      "returned": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "changes.json",
+      "returned": [
+        "E4"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "topology.json",
+      "returned": [
+        "E5"
+      ]
+    },
+    {
+      "step": 1,
+      "tool": "list_files",
+      "args": {},
+      "hypotheses": [
+        {
+          "idea": "The transform component failed with a KeyError 'region' in enrich() due to a recent config refactoring.",
+          "status": "open"
+        }
+      ],
+      "returned": [
+        "files"
+      ]
+    },
+    {
+      "step": 2,
+      "tool": "read_file",
+      "args": {
+        "path": "transform/config"
+      },
+      "hypotheses": [
+        {
+          "idea": "The transform component failed with a KeyError 'region' in enrich() due to a recent config refactoring.",
+          "status": "open"
+        }
+      ],
+      "returned": []
+    },
+    {
+      "step": 3,
+      "tool": "finish",
+      "args": {
+        "failure_class": "code_defect",
+        "why": "The transform component failed with a KeyError 'region' in enrich() due to a recent config refactoring in transform/config.",
+        "where": "transform",
+        "confidence": "high",
+        "causal_chain": [
+          {
+            "claim": "Transform component threw KeyError 'region' in enrich()",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "claim": "Refactored enrich() lookup handling preceded the error",
+            "evidence": [
+              "E4"
+            ]
+          }
+        ],
+        "missing": [],
+        "proposed_change": {
+          "file": "transform/config",
+          "edit": "region"
+        },
+        "risk": "A wrong fix may affect downstream consumers",
+        "validation": "Re-run in staging; compare row counts and freshness",
+        "rollback": "Revert the change and restore the previous snapshot"
+      },
+      "hypotheses": [
+        {
+          "idea": "The transform component failed with a KeyError 'region' in enrich() due to a recent config refactoring.",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "tool": "hypotheses",
+      "ranked": [
+        "code_defect",
+        "api_dependency",
+        "auth"
+      ],
+      "selected": "code_defect"
+    }
+  ],
+  "usage": {
+    "tokens": 4967,
+    "steps": 3
+  }
+}

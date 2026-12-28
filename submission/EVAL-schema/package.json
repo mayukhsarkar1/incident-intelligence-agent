@@ -1,0 +1,188 @@
+{
+  "incident": "EVAL-schema",
+  "is_incident": true,
+  "mode": "llm",
+  "severity": "SEV1",
+  "failure_class": "schema",
+  "first_affected": "transform",
+  "dependency_chain": [
+    "dashboard",
+    "mart",
+    "transform",
+    "ingest"
+  ],
+  "rca": {
+    "what": "Sales dashboard freshness alert",
+    "where": "transform",
+    "why": "Producer changed order_ts from TIMESTAMP to STRING, causing transform to fail and dashboard to become stale.",
+    "confidence": "high",
+    "evidence": [
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "causal_chain": [
+      {
+        "claim": "Producer started sending order_ts as text",
+        "evidence": [
+          "E4"
+        ]
+      },
+      {
+        "claim": "Transform component received STRING instead of expected TIMESTAMP for field order_ts",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "claim": "Dashboard became stale due to transform failure",
+        "evidence": [
+          "E3"
+        ]
+      }
+    ]
+  },
+  "missing_evidence": [],
+  "recommendation": {
+    "action": "code_change",
+    "target": "transform/config",
+    "proposed_change": {
+      "file": "",
+      "edit": ""
+    },
+    "risk": "Changing `order_ts` from TIMESTAMP to STRING in the ingest file will cause downstream type mismatch errors in the transform step, ultimately breaking the mart generation and rendering the dashboard stale.",
+    "validation": "Check the transform file after applying the edit to ensure all date-time parsing functions correctly handle the new STRING format without throwing casting errors.",
+    "rollback": "Revert the ingest file change back to TIMESTAMP and rerun the pipeline to restore compatibility with the downstream transform and mart components.",
+    "status": "PROPOSED - NOT APPLIED",
+    "impacted": [
+      "dashboard",
+      "mart"
+    ]
+  },
+  "injection_flags": [],
+  "approval": "PENDING",
+  "evidence": {
+    "E1": {
+      "source": "alert.json",
+      "data": "{\"id\": \"EVAL-schema\", \"title\": \"Sales dashboard freshness alert\", \"component\": \"dashboard\", \"sla_breached\": true}"
+    },
+    "E2": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:05\", \"level\": \"ERROR\", \"component\": \"transform\", \"message\": \"Field order_ts expected TIMESTAMP but received STRING\"}"
+    },
+    "E3": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:20\", \"level\": \"ERROR\", \"component\": \"dashboard\", \"message\": \"Table stale\"}"
+    },
+    "E4": {
+      "source": "changes.json",
+      "data": "{\"ts\": \"2026-01-02T02:50\", \"component\": \"transform\", \"file\": \"transform/config\", \"message\": \"Producer now sends order_ts as text\"}"
+    },
+    "E5": {
+      "source": "topology.json",
+      "data": "{\"dashboard\": [\"mart\"], \"mart\": [\"transform\"], \"transform\": [\"ingest\"]}"
+    }
+  },
+  "trace": [
+    {
+      "tool": "read",
+      "arg": "alert.json",
+      "returned": [
+        "E1"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "logs.jsonl",
+      "returned": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "changes.json",
+      "returned": [
+        "E4"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "topology.json",
+      "returned": [
+        "E5"
+      ]
+    },
+    {
+      "step": 1,
+      "tool": "list_files",
+      "args": {},
+      "hypotheses": [
+        {
+          "idea": "Schema change in producer causes transform component to fail with type mismatch on order_ts",
+          "status": "confirmed"
+        }
+      ],
+      "returned": [
+        "files"
+      ]
+    },
+    {
+      "step": 2,
+      "tool": "finish",
+      "args": {
+        "failure_class": "schema",
+        "why": "Producer changed order_ts from TIMESTAMP to STRING, causing transform to fail and dashboard to become stale.",
+        "where": "transform",
+        "confidence": "high",
+        "causal_chain": [
+          {
+            "claim": "Producer started sending order_ts as text",
+            "evidence": [
+              "E4"
+            ]
+          },
+          {
+            "claim": "Transform component received STRING instead of expected TIMESTAMP for field order_ts",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "claim": "Dashboard became stale due to transform failure",
+            "evidence": [
+              "E3"
+            ]
+          }
+        ],
+        "missing": [],
+        "proposed_change": {
+          "file": "",
+          "edit": ""
+        },
+        "risk": "A wrong fix may affect downstream consumers",
+        "validation": "Re-run in staging; compare row counts and freshness",
+        "rollback": "Revert the change and restore the previous snapshot"
+      },
+      "hypotheses": [
+        {
+          "idea": "Schema change in producer causes transform component to fail with type mismatch on order_ts",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "tool": "hypotheses",
+      "ranked": [
+        "api_dependency",
+        "auth",
+        "code_defect"
+      ],
+      "selected": "schema"
+    }
+  ],
+  "usage": {
+    "tokens": 3438,
+    "steps": 2
+  }
+}

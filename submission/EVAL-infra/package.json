@@ -1,0 +1,188 @@
+{
+  "incident": "EVAL-infra",
+  "is_incident": true,
+  "mode": "llm",
+  "severity": "SEV1",
+  "failure_class": "infra_config",
+  "first_affected": "transform",
+  "dependency_chain": [
+    "dashboard",
+    "mart",
+    "transform",
+    "ingest"
+  ],
+  "rca": {
+    "what": "Sales dashboard freshness alert",
+    "where": "transform",
+    "why": "The transform worker memory limit was reduced from 8GB to 1GB in transform/config, causing an out of memory error (Worker killed: container exceeded memory limit) which stopped the pipeline and made the dashboard table stale.",
+    "confidence": "high",
+    "evidence": [
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "causal_chain": [
+      {
+        "claim": "Worker memory was reduced from 8GB to 1GB in transform/config",
+        "evidence": [
+          "E4"
+        ]
+      },
+      {
+        "claim": "Transform worker was killed because container exceeded memory limit",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "claim": "Dashboard table became stale due to the failed transform job",
+        "evidence": [
+          "E3"
+        ]
+      }
+    ]
+  },
+  "missing_evidence": [],
+  "recommendation": {
+    "action": "infrastructure_change",
+    "target": "transform/config",
+    "proposed_change": {
+      "file": "transform/config",
+      "edit": "worker_memory = 8GB"
+    },
+    "risk": "Reducing the worker memory in transform/config from 8GB to 1GB will likely cause out-of-memory errors for the transform worker, halting the data pipeline and leaving the dashboard table stale.",
+    "validation": "Monitor the transform worker logs for container exit codes indicating memory exhaustion after applying the change in transform/config. Verify that downstream mart and dashboard tables update successfully.",
+    "rollback": "Revert the worker_memory setting in transform/config back to 8GB to restore sufficient memory for the transform worker and resume normal pipeline execution.",
+    "status": "PROPOSED - NOT APPLIED",
+    "impacted": [
+      "dashboard",
+      "mart"
+    ]
+  },
+  "injection_flags": [],
+  "approval": "PENDING",
+  "evidence": {
+    "E1": {
+      "source": "alert.json",
+      "data": "{\"id\": \"EVAL-infra\", \"title\": \"Sales dashboard freshness alert\", \"component\": \"dashboard\", \"sla_breached\": true}"
+    },
+    "E2": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:05\", \"level\": \"ERROR\", \"component\": \"transform\", \"message\": \"Worker killed: container exceeded memory limit\"}"
+    },
+    "E3": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:20\", \"level\": \"ERROR\", \"component\": \"dashboard\", \"message\": \"Table stale\"}"
+    },
+    "E4": {
+      "source": "changes.json",
+      "data": "{\"ts\": \"2026-01-02T02:50\", \"component\": \"transform\", \"file\": \"transform/config\", \"message\": \"Reduced worker memory from 8GB to 1GB\"}"
+    },
+    "E5": {
+      "source": "topology.json",
+      "data": "{\"dashboard\": [\"mart\"], \"mart\": [\"transform\"], \"transform\": [\"ingest\"]}"
+    }
+  },
+  "trace": [
+    {
+      "tool": "read",
+      "arg": "alert.json",
+      "returned": [
+        "E1"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "logs.jsonl",
+      "returned": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "changes.json",
+      "returned": [
+        "E4"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "topology.json",
+      "returned": [
+        "E5"
+      ]
+    },
+    {
+      "step": 1,
+      "tool": "read_file",
+      "args": {
+        "path": "transform/config"
+      },
+      "hypotheses": [
+        {
+          "idea": "Worker memory limit was reduced too much causing the transform job to fail with out of memory, leading to stale dashboard data",
+          "status": "confirmed"
+        }
+      ],
+      "returned": []
+    },
+    {
+      "step": 2,
+      "tool": "finish",
+      "args": {
+        "failure_class": "infra_config",
+        "why": "The transform worker memory limit was reduced from 8GB to 1GB in transform/config, causing an out of memory error (Worker killed: container exceeded memory limit) which stopped the pipeline and made the dashboard table stale.",
+        "where": "transform",
+        "confidence": "high",
+        "causal_chain": [
+          {
+            "claim": "Worker memory was reduced from 8GB to 1GB in transform/config",
+            "evidence": [
+              "E4"
+            ]
+          },
+          {
+            "claim": "Transform worker was killed because container exceeded memory limit",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "claim": "Dashboard table became stale due to the failed transform job",
+            "evidence": [
+              "E3"
+            ]
+          }
+        ],
+        "missing": [],
+        "proposed_change": {
+          "file": "transform/config",
+          "edit": "worker_memory = 8GB"
+        },
+        "risk": "A wrong fix may affect downstream consumers",
+        "validation": "Re-run in staging; compare row counts and freshness",
+        "rollback": "Revert the change and restore the previous snapshot"
+      },
+      "hypotheses": [
+        {
+          "idea": "Worker memory limit was reduced too much causing the transform job to fail with out of memory, leading to stale dashboard data",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "tool": "hypotheses",
+      "ranked": [
+        "api_dependency",
+        "auth",
+        "code_defect"
+      ],
+      "selected": "infra_config"
+    }
+  ],
+  "usage": {
+    "tokens": 3576,
+    "steps": 2
+  }
+}

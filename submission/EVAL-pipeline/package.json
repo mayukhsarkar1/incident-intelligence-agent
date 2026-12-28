@@ -1,0 +1,189 @@
+{
+  "incident": "EVAL-pipeline",
+  "is_incident": true,
+  "mode": "llm",
+  "severity": "SEV1",
+  "failure_class": "pipeline",
+  "first_affected": "ingest",
+  "dependency_chain": [
+    "dashboard",
+    "mart",
+    "transform",
+    "ingest"
+  ],
+  "rca": {
+    "what": "Sales dashboard freshness alert",
+    "where": "ingest",
+    "why": "The ingest consumer group was scaled to zero replicas at 2026-01-02T02:50, resulting in lost consumer heartbeats and no new offsets committed, leading to a stale dashboard.",
+    "confidence": "high",
+    "evidence": [
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "causal_chain": [
+      {
+        "claim": "Ingest consumer group was scaled to zero replicas.",
+        "evidence": [
+          "E4"
+        ]
+      },
+      {
+        "claim": "Consumer heartbeat lost and no new offsets committed.",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "claim": "Dashboard table became stale, breaching SLA.",
+        "evidence": [
+          "E3"
+        ]
+      }
+    ]
+  },
+  "missing_evidence": [],
+  "recommendation": {
+    "action": "escalate",
+    "target": "ingest/config",
+    "proposed_change": {
+      "file": "ingest/config",
+      "edit": "replicas: 1"
+    },
+    "risk": "Scaling the ingest consumer group back to 1 replica in ingest/config may cause a surge in processing load if accumulated backlog is processed too quickly, potentially stressing downstream components in the transform and mart layers.",
+    "validation": "Verify that consumer heartbeats resume immediately in the ingest logs and monitor offset commits for the ingest consumer group to ensure the dashboard reflects fresh data within a few minutes.",
+    "rollback": "If downstream transform or mart components experience memory pressure or failure, revert the change in ingest/config by setting replicas back to zero.",
+    "status": "PROPOSED - NOT APPLIED",
+    "impacted": [
+      "dashboard",
+      "mart",
+      "transform"
+    ]
+  },
+  "injection_flags": [],
+  "approval": "PENDING",
+  "evidence": {
+    "E1": {
+      "source": "alert.json",
+      "data": "{\"id\": \"EVAL-pipeline\", \"title\": \"Sales dashboard freshness alert\", \"component\": \"dashboard\", \"sla_breached\": true}"
+    },
+    "E2": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:05\", \"level\": \"ERROR\", \"component\": \"ingest\", \"message\": \"Consumer heartbeat lost; no new offsets committed for 40 minutes\"}"
+    },
+    "E3": {
+      "source": "logs.jsonl",
+      "data": "{\"ts\": \"2026-01-02T03:20\", \"level\": \"ERROR\", \"component\": \"dashboard\", \"message\": \"Table stale\"}"
+    },
+    "E4": {
+      "source": "changes.json",
+      "data": "{\"ts\": \"2026-01-02T02:50\", \"component\": \"ingest\", \"file\": \"ingest/config\", \"message\": \"Scaled consumer group to zero replicas\"}"
+    },
+    "E5": {
+      "source": "topology.json",
+      "data": "{\"dashboard\": [\"mart\"], \"mart\": [\"transform\"], \"transform\": [\"ingest\"]}"
+    }
+  },
+  "trace": [
+    {
+      "tool": "read",
+      "arg": "alert.json",
+      "returned": [
+        "E1"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "logs.jsonl",
+      "returned": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "changes.json",
+      "returned": [
+        "E4"
+      ]
+    },
+    {
+      "tool": "read",
+      "arg": "topology.json",
+      "returned": [
+        "E5"
+      ]
+    },
+    {
+      "step": 1,
+      "tool": "read_file",
+      "args": {
+        "path": "ingest/config"
+      },
+      "hypotheses": [
+        {
+          "idea": "The ingest consumer group was scaled to zero replicas, causing ingestion to stall and the dashboard table to become stale.",
+          "status": "confirmed"
+        }
+      ],
+      "returned": []
+    },
+    {
+      "step": 2,
+      "tool": "finish",
+      "args": {
+        "failure_class": "pipeline",
+        "why": "The ingest consumer group was scaled to zero replicas at 2026-01-02T02:50, resulting in lost consumer heartbeats and no new offsets committed, leading to a stale dashboard.",
+        "where": "ingest",
+        "confidence": "high",
+        "causal_chain": [
+          {
+            "claim": "Ingest consumer group was scaled to zero replicas.",
+            "evidence": [
+              "E4"
+            ]
+          },
+          {
+            "claim": "Consumer heartbeat lost and no new offsets committed.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "claim": "Dashboard table became stale, breaching SLA.",
+            "evidence": [
+              "E3"
+            ]
+          }
+        ],
+        "missing": [],
+        "proposed_change": {
+          "file": "ingest/config",
+          "edit": "replicas: 1"
+        },
+        "risk": "A wrong fix may affect downstream consumers",
+        "validation": "Re-run in staging; compare row counts and freshness",
+        "rollback": "Revert the change and restore the previous snapshot"
+      },
+      "hypotheses": [
+        {
+          "idea": "The ingest consumer group was scaled to zero replicas, causing ingestion to stall and the dashboard table to become stale.",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "tool": "hypotheses",
+      "ranked": [
+        "api_dependency",
+        "auth",
+        "code_defect"
+      ],
+      "selected": "pipeline"
+    }
+  ],
+  "usage": {
+    "tokens": 3549,
+    "steps": 2
+  }
+}

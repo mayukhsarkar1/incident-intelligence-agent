@@ -27,7 +27,7 @@ def ask(prompt):
     try:
         with open_retry(req, timeout=180) as r:
             out = json.load(r)
-        return json.loads(out["candidates"][0]["content"]["parts"][0]["text"]), out.get("usageMetadata", {})
+        return json.JSONDecoder().raw_decode(out["candidates"][0]["content"]["parts"][0]["text"].strip())[0], out.get("usageMetadata", {})
     except Exception as e:
         print("LLM unavailable:", type(e).__name__, getattr(e, "code", ""), e.read().decode()[:400] if hasattr(e, "read") else e)
         return None
